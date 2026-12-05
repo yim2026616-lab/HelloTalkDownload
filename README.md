@@ -1,45 +1,50 @@
 
-name: Build HelloTalk APK
+import android.app.Activity
+import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 
-on:
-  workflow_dispatch:
+class MainActivity : Activity() {
 
-jobs:
-  build:
-    name: Build Android APK
-    runs-on: ubuntu-latest
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        openHuaweiMarket()
+    }
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    private fun openHuaweiMarket() {
+        val appId = "com.hellotalk"
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+        try {
+            val intent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("market://details?id=$appId")
+            )
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+            intent.setPackage("com.huawei.appmarket")
+            startActivity(intent)
 
-      - name: Extract Android project
-        run: |
-          mkdir extracted
-          unzip -q HelloTalkDownload-AndroidStudio-Project-Fixed.zip -d extracted
+        } catch (e: Exception) {
+            try {
+                val webIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://appgallery.huawei.com/")
+                )
+                startActivity(webIntent)
 
-      - name: Check project folder
-        run: |
-          find extracted -name gradlew -o -name settings.gradle -o -name settings.gradle.kts
+                Toast.makeText(
+                    this,
+                    "请在华为应用市场搜索 HelloTalk",
+                    Toast.LENGTH_LONG
+                ).show()
 
-      - name: Build APK
-        run: |
-          cd extracted/HelloTalkDownload
-          gradle assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: HelloTalkDownload-APK
-          path: extracted/HelloTalkDownload/app/build/outputs/apk/debug/app-debug.apk
+            } catch (ex: Exception) {
+                Toast.makeText(
+                    this,
+                    "无法打开华为应用市场",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+}
